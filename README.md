@@ -141,7 +141,7 @@ Three trackers that replace the old owed-cores and returns sheets, in the sideba
 
 - **Users:** buttons to show one group at a time (Admins, Sales, Shipping, Technicians, View only, Deactivated, All; the page
   remembers your last choice), accounts with an email first, in a box that scrolls. **Edit** opens name, email and roles,
-  **Reset password**, and **Remove (deactivate)** / Reactivate. **+ Add a user** and the **Staff accounts file** report are below it.
+  **Reset password**, and **Remove (deactivate)** / Reactivate. **+ Add a user** is below it.
   Admins manage Sales, Shipping and Technician accounts; Admin and SuperAdmin accounts are SuperAdmin only.
 - **Catalog requests:** new products and part numbers suggested by staff (the old Admin Mode), and the Excel product import.
 - **Salesforce & QuickBooks**, **Backup & restore**, **Email** (status and a link to the full settings / test / log page) and
