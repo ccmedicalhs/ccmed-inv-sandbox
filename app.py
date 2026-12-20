@@ -435,6 +435,8 @@ reports.register_report_routes(app,conn,BASE)
 costs.register_cost_routes(app,conn)
 loaners.register_loaner_routes(app,conn,BASE)  # v1.27
 loaners.register_ticket_loaners(app,conn)  # v1.38: Loaner box on repair tickets, loaners through Shipping → Outbound
+import admin_hub  # v1.40: the Admin page (Users, Catalog requests, Salesforce/QuickBooks, Backup, Email, Voided)
+admin_hub.register_admin_hub(app,conn)
 importer.register_import_routes(app,conn,BASE,DB,new_inventory_code)  # v1.27
 import mail  # v1.29: email through Microsoft 365 (mail.py), Admin → Email
 mail.register_mail_routes(app,conn)

@@ -59,7 +59,7 @@ SECRET = 'S3cr3t-VALUE~not-to-show'
 for who, cl, want in (('admin', adm, 200), ('superadmin', sa, 200), ('sales', sales, 403), ('shipping', ship, 403), ('tech', tech, 403)):
     check(cl.get('/admin/email').status_code == want, f'{who} /admin/email -> {want}')
 check(sales.post('/admin/email/test', data={'to': 'dana@ccmed.example'}, headers=H).status_code == 403, 'sales cannot send a test')
-check('href="/admin/email"' in page(adm, '/') and 'href="/admin/email"' not in page(sales, '/'), 'Email link in the Admin sidebar group only')
+check('href="/admin/email"' in page(adm, '/admin') and sales.get('/admin').status_code == 403, 'Email link on the Admin page only (v1.40)')
 
 # ---- Not set up yet ----
 html = page(adm, '/admin/email')

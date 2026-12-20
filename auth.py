@@ -13,7 +13,7 @@ from functools import wraps
 from pathlib import Path
 from urllib.parse import urlparse
 
-from flask import (abort, flash, g, redirect, render_template_string, request,
+from flask import (current_app, abort, flash, g, redirect, render_template_string, request,
                    session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -375,6 +375,7 @@ ENDPOINT_PERMISSIONS = {
     ("client_activity_add", "POST"): "client_edit",
     ("compatibility", "POST"): "catalog_admin",
     ("users", "*"): "users_manage", ("admin_reset", "*"): "users_manage",   # v1.33 (signin.py)
+    ("admin_hub", "*"): "users_manage",     # v1.40: the Admin page (admin_hub.py; sections also check their own permission)
     ("repair_quote_new", "*"): "quick_quote",
     ("error_log_page", "*"): "errors_view",
     ("mail_admin", "*"): "mail_admin", ("mail_test", "*"): "mail_admin",   # v1.29
@@ -667,48 +668,12 @@ def register_auth(app, conn):
                 except ValueError as e:
                     c.rollback()
                     flash(str(e))
-                return redirect(url_for("users"))
+                return redirect(url_for("users") + "#users")
             rows = c.execute("SELECT * FROM users ORDER BY active DESC, username").fetchall()
         finally:
             c.close()
-        assignable = ROLES if super_admin else [r for r in ROLES if r not in ADMIN_ROLES]
-        return simple_page("Users", """
-<p><a href="/">Back to home</a></p>
-<div class="panel"><h1>Add a user</h1><form method="post"><input type="hidden" name="action" value="create">
-<label>Username</label><input name="username" required maxlength="60">
-<label>Full name (shown to staff)</label><input name="full_name" maxlength="120">
-<label>Email (optional; a shared one like repair@company is fine)</label><input name="email" type="email" maxlength="120">
-<label>Temporary password (at least {{ n }} characters)</label><input name="password" type="password" required minlength="{{ n }}" autocomplete="new-password">
-<label>Roles (tick one or more)</label>
-{% for r in assignable %}<label style="display:flex;align-items:center;gap:7px;font-weight:400;font-size:14px;margin:4px 0"><input type="checkbox" name="roles" value="{{ r }}"><span><b>{{ r }}</b> <span class="muted">· {{ help[r] }}</span></span></label>{% endfor %}
-<button>Add user</button></form></div>
-<div class="panel"><h1>Staff accounts file</h1>
-{% if uf.read %}<p class="muted">Read at the last start-up (Render applies a changed Secret File on the next deploy or restart). Accounts already here are never changed, except that a missing email is filled in.</p>
-<table><tr><th>Line</th><th>Username</th><th>What happened</th></tr>
-{% for r in uf.lines %}<tr><td>{{ r.label }}</td><td>{{ r.username or '—' }}</td><td{% if r.outcome.startswith('skipped') or 'ignored' in r.outcome %} style="color:#b3261e"{% endif %}>{{ r.outcome }}</td></tr>{% else %}<tr><td colspan="3" class="muted">The file has no CCM_USER_ lines.</td></tr>{% endfor %}
-</table>{% else %}<p class="muted">No staff accounts file was found at start-up{% if uf.lines %}; accounts came from environment variables{% endif %}.</p>
-{% if uf.lines %}<table><tr><th>Line</th><th>Username</th><th>What happened</th></tr>{% for r in uf.lines %}<tr><td>{{ r.label }}</td><td>{{ r.username or '—' }}</td><td>{{ r.outcome }}</td></tr>{% endfor %}</table>{% endif %}{% endif %}
-</div>
-<div class="panel"><h1>Users</h1>
-<p class="muted">{% if two_step %}<b>Two-step sign-in is on:</b> Admin and SuperAdmin accounts get a 6-digit code by email after their password, so they need an email address.{% else %}<b>Two-step sign-in is off</b> ({{ two_step_why }}). Admin and SuperAdmin accounts sign in with their password only.{% endif %}</p>
-{% if not super_admin %}<p class="muted">Admins can manage Sales, Shipping and Technician accounts. Admin and SuperAdmin accounts are managed by a SuperAdmin.</p>{% endif %}<div style="overflow-x:auto"><table>
-<tr><th>Username</th><th>Name &amp; roles</th><th>Status</th><th>Last sign-in</th><th>Password / access</th></tr>
-{% for u in rows %}{% set urole = (u.roles or '').split(',') %}{% set locked = u.id == g.user.id or (not super_admin and ('Admin' in urole or 'SuperAdmin' in urole)) %}<tr>
-<td><b>{{ u.username }}</b></td>
-<td>{% if locked %}{{ u.full_name or '' }}{% if u.email %}<br><span class="muted">{{ u.email }}</span>{% endif %}<br><span class="muted">{{ (u.roles or 'View only').replace(',', ', ') }}</span>{% else %}
-<form method="post" style="min-width:330px"><input type="hidden" name="action" value="roles"><input type="hidden" name="user_id" value="{{ u.id }}">
-<input name="full_name" value="{{ u.full_name or '' }}" placeholder="Full name" style="margin-bottom:6px">
-<input name="email" type="email" value="{{ u.email or '' }}" placeholder="Email (optional)" maxlength="120" style="margin-bottom:6px">
-<div style="display:flex;flex-wrap:wrap;gap:4px 14px">{% for r in assignable %}<label style="display:inline-flex;align-items:center;gap:5px;font-weight:400;font-size:13px;margin:0"><input type="checkbox" name="roles" value="{{ r }}" {% if r in urole %}checked{% endif %}>{{ r }}</label>{% endfor %}</div>
-<button class="secondary" style="margin-top:6px;padding:6px 10px">Save</button></form>{% endif %}</td>
-<td>{{ 'Active' if u.active else 'Deactivated' }}</td>
-<td class="muted">{{ u.last_login_at|daytime if u.last_login_at else 'Never' }}</td>
-<td>{% if u.id == g.user.id %}<span class="muted">This is you</span>{% elif locked %}<span class="muted">SuperAdmin only</span>{% else %}<div class="inline">
-<a class="btn secondary" href="/users/{{ u.id }}/reset">Reset password</a>
-<form method="post"><input type="hidden" name="action" value="{{ 'deactivate' if u.active else 'activate' }}"><input type="hidden" name="user_id" value="{{ u.id }}"><button class="{{ 'danger' if u.active else '' }}">{{ 'Deactivate' if u.active else 'Reactivate' }}</button></form>
-</div>{% endif %}</td></tr>{% endfor %}
-</table></div></div>""", width=1250, rows=rows, n=MIN_PASSWORD_LENGTH, assignable=assignable, help=ROLE_HELP, super_admin=super_admin, uf=USERS_FILE_REPORT,
-                           two_step=signin_state()[0], two_step_why=signin_state()[1])
+        # v1.40: the Users list, Add a user and the Staff accounts file are a section of the Admin page (admin_hub.py)
+        return current_app.config['CCM_ADMIN_PAGE']('users')
 
     @app.errorhandler(403)
     def forbidden(_e):

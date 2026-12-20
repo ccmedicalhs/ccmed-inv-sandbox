@@ -44,14 +44,15 @@ PAGES = {  # path: the item that should be highlighted (None = nothing)
     '/repairs': 'Customer Repairs', f'/repairs/{rid}': 'Customer Repairs', '/repairs/new': '+ New Repair Ticket',   # v1.34: split again
     '/cores': 'Core Repairs', f'/cores/{cid}': 'Core Repairs', '/repairs?type=core': 'Core Repairs', '/clients': 'Customers', '/clients/1': 'Customers',
     '/clients/new': 'Customers', '/products': 'Product Database', '/products/1': 'Product Database', '/products/request': 'Product Database',
-    '/products/admin': 'Admin Mode', '/search?q=demo&all=1': None, '/users': 'Users', '/account/password': None,
+    '/products/admin': 'Admin', '/search?q=demo&all=1': None, '/users': 'Admin',   # v1.40: one Admin page
+    '/account/password': None,
     '/shipping': 'Shipping queue', '/admin/errors': 'Error log', '/repairs/quote/new': '+ New Report',   # v1.25; renamed v1.30
     '/loaners': 'Loaners', '/admin/import': 'Import data',   # v1.27
-    '/admin/email': 'Email',   # v1.29
+    '/admin/email': 'Admin',   # v1.29; v1.40: reached from the Admin page
 }
 EXPECT = {   # v1.36: Sales under Inventory (Admin and Sales). v1.34: Customer Repairs and Core Repairs split again. v1.31: Owed cores, Vendor returns in the Shipping group (not technicians). v1.30: + New Report, + New Repair Ticket, one Repairs link. v1.25: + New repair quote in Repairs (not Shipping). v1.19: + New Inventory is back at the top of the Inventory group; Shipping group = Shipping queue
     'sgascoine': ['Home', '+ New Inventory', 'Inventory', 'Sales', 'Loaners', 'Rental', 'Pending', 'Needs Review', '+ New Report', '+ New Repair Ticket',
-                  'Customer Repairs', 'Core Repairs', 'Customers', 'Product Database', 'Shipping queue', 'Owed cores', 'Vendor returns', 'Users', 'Admin Mode', 'Error log', 'Voided records', 'Email', 'Import data'],   # v1.32: Voided records; v1.24: Error log; v1.29: Email; v1.27: Import data
+                  'Customer Repairs', 'Core Repairs', 'Customers', 'Product Database', 'Shipping queue', 'Owed cores', 'Vendor returns', 'Admin', 'Error log', 'Import data'],   # v1.40: Users, Admin Mode, Voided records and Email are sections of the Admin page
     'sales': ['Home', 'Inventory', 'Sales', 'Loaners', 'Rental', 'Pending', 'Needs Review', '+ New Report', '+ New Repair Ticket', 'Customer Repairs', 'Core Repairs',
               'Customers', 'Product Database', 'Shipping queue', 'Owed cores', 'Vendor returns'],
     'shipping': ['Home', '+ New Inventory', 'Inventory', 'Loaners', 'Rental', 'Pending', 'Needs Review', '+ New Repair Ticket',

@@ -15,7 +15,7 @@ The **home page** (click **CC Medical** at the top left of any page) has a big s
 - **Repairs** (wrench): **+ New Report** (v1.25 as + New repair quote; Admins, Sales, Technicians), **+ New Repair Ticket** (v1.30), **Customer Repairs** (count: open tickets) and **Core Repairs** (count: open cores). v1.30 joined the two lists into one Repairs page; v1.34 splits them again.
 - **Reference** (file cabinet): Customers, Product Database.
 - **Shipping** (truck): the **Shipping queue**: repairs ready to ship (with a count), repairs returning from a partner (Inbound), items out on loan or rental, and placeholders for stock orders and expected arrivals until the Shipping rework. **Owed cores** and **Vendor returns** (v1.31; not technicians): the count on Owed cores is open ones, red when any is past due.
-- **Admin** (gear, Admins only): Users, Admin Mode, Error log (v1.24), Email (v1.29), Import data (v1.27).
+- **Admin** (gear, Admins only): **Admin** (one page since v1.40: Users, Catalog requests, Salesforce & QuickBooks, Backup & restore, Email, Voided records), Error log (v1.24), Import data (v1.27).
 - **Account** (person): who you're signed in as, Change password, Email (v1.25), View as, Sign out.
 
 **Top of the sidebar (v1.22):** the logo spans the menu's width; under it, *Inventory Workspace* and the « collapse button. When the menu is taller than the window, its thin scroll bar is on the left edge so it never covers anything.
@@ -56,6 +56,7 @@ Every page needs a staff login. Serial numbers are **not** unique keys: a matchi
 | `loaners.py`, `loaners.html` | **Loaners** (v1.27): loan records, the Loaners list, Loan out and Return |
 | `inbound.py`, `inbound.html` | **Expected arrivals** (v1.35): Shipping → Inbound, receiving through + New Inventory |
 | `loaners.py` (v1.38 part) | Loaner box on repair tickets, loaners through Shipping → Outbound (`register_ticket_loaners`) |
+| `admin_hub.py` | **Admin page** (v1.40): Users, Catalog requests, Salesforce & QuickBooks, Backup & restore, Email, Voided records |
 | `sales.py`, `sales.html` | **Selling stock** (v1.36): Reserved / Not for sale, sales (SL-), Sales page, stock orders in Shipping → Outbound, packing slips, returns |
 | `prefs.py`, `prefs.html` | **Customize** on the repair lists (v1.34): each person's stage boxes and columns, saved on their account |
 | `signin.py` | **Sign-in security** (v1.33): two-step sign-in for Admins and SuperAdmins (code by email), password reset by email, Admin password reset with a typed confirmation phrase |
@@ -133,6 +134,20 @@ Three trackers that replace the old owed-cores and returns sheets, in the sideba
 - Two-step sign-in is on whenever email is set up (Admin → Email); the Users page says whether it's on. In an emergency (email broken and nobody can sign in), set `CCM_TWO_STEP=off` in Render → Environment; remove it again afterwards.
 - **Forgot your password?** on the sign-in page: type your username or work email and the app emails a link to choose a new password (works once, for 30 minutes; at most 3 an hour). It needs email set up and an email on the account; otherwise ask an Admin.
 - **Admin reset** (Users page → **Reset password**): type the three random words shown to confirm; the app makes a temporary password of random words and shows it once. Give it to the person; they must choose their own password when they next sign in. Admins reset Sales, Shipping and Technician accounts; SuperAdmins reset anyone; nobody resets their own here (use Change password).
+
+## The Admin page (since v1.40)
+
+**Admin** in the sidebar (Admins and SuperAdmins) is one page of sections, with quick links at the top:
+
+- **Users:** buttons to show one group at a time (Admins, Sales, Shipping, Technicians, View only, Deactivated, All; the page
+  remembers your last choice), accounts with an email first, in a box that scrolls. **Edit** opens name, email and roles,
+  **Reset password**, and **Remove (deactivate)** / Reactivate. **+ Add a user** and the **Staff accounts file** report are below it.
+  Admins manage Sales, Shipping and Technician accounts; Admin and SuperAdmin accounts are SuperAdmin only.
+- **Catalog requests:** new products and part numbers suggested by staff (the old Admin Mode), and the Excel product import.
+- **Salesforce & QuickBooks**, **Backup & restore**, **Email** (status and a link to the full settings / test / log page) and
+  **Voided records** (counts and a link).
+- **Import data** and the **Error log** keep pages of their own. The old addresses `/users` and `/products/admin` open the
+  Admin page at their section.
 
 ## Loaners on repair tickets (since v1.38)
 
@@ -353,7 +368,7 @@ Every date is shown in Pacific time as **Oct 30, 2026**; work logs and updates a
 - **Linking units to products**: each stock item is tied to its catalog product when its model matches the product's name (e.g. "GE C1-6-D REFURB" → GE C1-6-D). This happens on start-up, when items are received and when the catalog changes. The + New Inventory model box suggests catalog models, and each item's page links its product.
 - **Request this item** (on a product's page) asks for one unit (no quantity since v1.30), with an optional customer and note. **Request a product** (v1.30) at the top of the Product Database page does the same from the list: pick the product, add a note if you like, Send request. Requests are listed at the top of the Product Database page until someone ticks **Done**: an Admin, the person who asked, or the customer's sales rep. Recently closed requests can be shown again. Since v1.29 a new request is **emailed** to Admins (Sales too until v1.30), and the person who asked gets an email when it's ticked off (see *Email*). (Closing automatically when a unit is received is planned.)
 - **Product types:** Ultrasound systems, Ultrasound probes, Parts / accessories, and since v1.27 **Patient monitoring / Other** (the non-ultrasound equipment).
-- **Suggest a new product** is for adding models or OEM part numbers to the catalog; Admins approve these in Admin Mode.
+- **Suggest a new product** is for adding models or OEM part numbers to the catalog; Admins approve these on the Admin page (Catalog requests; it was Admin Mode before v1.40).
 
 ## Email (since v1.29)
 
@@ -379,7 +394,7 @@ The box at the top of every sidebar searches customers (name, CL- number, Salesf
 Salesforce stays the system for customers, contacts and tasks; this app owns inventory and repairs. Each customer keeps its own CL- number and also stores its **Salesforce Account ID** (15 or 18 letters and digits, starting with 001). The ID must be unique per customer.
 
 - **One at a time:** Customers → open a customer → Edit → *Salesforce account ID*.
-- **In bulk (Admins):** Customers → **Link to Salesforce** (also in Product Database → Admin Mode). Upload a Salesforce report exported as CSV with **Account Name** and **Account ID** columns. The preview shows which customers will be linked, which are already linked, IDs that would change, names with no match, and bad rows. Nothing is saved until you click *Link selected customers*. Each link is recorded in the customer's history.
+- **In bulk (Admins):** Customers → **Link to Salesforce** (also on the Admin page, Salesforce & QuickBooks). Upload a Salesforce report exported as CSV with **Account Name** and **Account ID** columns. The preview shows which customers will be linked, which are already linked, IDs that would change, names with no match, and bad rows. Nothing is saved until you click *Link selected customers*. Each link is recorded in the customer's history.
 - **Open in Salesforce:** set `CCM_SALESFORCE_URL` (for example `https://yourcompany.lightning.force.com`) and each linked customer page gets an *Open in Salesforce* link.
 - Keep real customer lists off the free sandbox. The demo data has fake IDs (`001DM…`), and `tests/salesforce_demo_export.txt` is a fake export (CSV text) for testing the import.
 
@@ -453,7 +468,7 @@ python app.py import "C:\path\to\inventory.xlsx"
 
 ## Backups
 
-A SuperAdmin can download the whole database from **Product Database → Admin Mode → Download database backup**. SuperAdmins and Admins replace it under **Import data → Database file** (v1.28; it was `/admin/restore`); when an Admin restores, the site's current user accounts are always kept and any accounts in the file are ignored. A safety snapshot of the current data is downloaded first; that's ticked by default. For demo data you can untick it: a second "Skip the safety snapshot?" step appears, and its **Yes, skip it** button unlocks after 5 seconds. Without the snapshot you land on Home with a summary of what was restored (for example "69 stock items, 22 repair tickets, 8 cores"). Restores are listed with the Excel uploads under Recent imports and restores.
+A SuperAdmin can download the whole database from **Admin → Backup & restore → Download database backup**. SuperAdmins and Admins replace it under **Import data → Database file** (v1.28; it was `/admin/restore`); when an Admin restores, the site's current user accounts are always kept and any accounts in the file are ignored. A safety snapshot of the current data is downloaded first; that's ticked by default. For demo data you can untick it: a second "Skip the safety snapshot?" step appears, and its **Yes, skip it** button unlocks after 5 seconds. Without the snapshot you land on Home with a summary of what was restored (for example "69 stock items, 22 repair tickets, 8 cores"). Restores are listed with the Excel uploads under Recent imports and restores.
 
 ## Optional settings (environment variables)
 
